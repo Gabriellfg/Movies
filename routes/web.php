@@ -1,40 +1,37 @@
 <?php
 
-use App\Http\Controllers\KeepController;
-use App\Models\Nota;
+use App\Http\Controllers\Admin\MovieController as AdminMovieController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\MovieController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('keep.index');
+Route::get('/', fn () => redirect()->route('movies.index'));
+
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register']);
+});
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+
+Route::middleware('auth')->group(function () {
+    Route::get('/filmes', [MovieController::class, 'index'])->name('movies.index');
+    Route::get('/filmes/{movie}', [MovieController::class, 'show'])->name('movies.show');
+
+    Route::get('/favoritos', [FavoriteController::class, 'index'])->name('favorites.index');
+    Route::post('/filmes/{movie}/favoritar', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
 });
 
-// Route::get('/hello', function() {
-//     return 'Hello World :-)';
-// });
 
-// Route::get('/num/{n}', function($n) {
-//     return 'Núemero: ' . $n;
-// });
-
-// Route::get('/calc/{n1}/{n2}', function($n1, $n2) {
-//     return 'Resultado: ' . $n1 + $n2;
-// });
-
-
-Route::get('/keep', [KeepController::class, 'index']) -> name('keep.index');
-
-Route::get('/keep/create',  [KeepController::class, 'create']) -> name('keep.create');
-Route::post('/keep/create',  [KeepController::class, 'create']);
-
-Route::get('/keep/edit/{nota}',  [KeepController::class, 'edit']) -> name('keep.edit');
-Route::put('/keep/edit/{nota}',  [KeepController::class, 'edit']);
-
-Route::get('/keep/delete/{nota}',  [KeepController::class, 'delete']) -> name('keep.delete');
-Route::delete('/keep/delete/{nota}',  [KeepController::class, 'delete']);
-
-Route::get('/keep/trash', [KeepController::class, 'trash']) -> name('keep.trash');
-
-Route::get('/keep/trash/{nota}/restore', [KeepController::class, 'restore']) -> withTrashed() -> name('keep.trash.restore');
-
-Route::get('/keep/trash/{nota}/delete', [KeepController::class, 'deleteDefinitivo']) -> withTrashed() -> name('keep.trash.delete');
-Route::delete('/keep/trash/{nota}/delete', [KeepController::class, 'deleteDefinitivo']) -> withTrashed();
+Route::middleware(['auth', 'is_admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::resource('movies', AdminMovieController::class)->except(['show']);
+    });
